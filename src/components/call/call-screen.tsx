@@ -22,6 +22,7 @@ import { useMediaDevices } from "@/hooks/use-media-devices";
 import { useCallStore } from "@/store/call-store";
 import { useSessionStore } from "@/store/session-store";
 import { cameraCount, canChooseAudioOutput, realAudioOutputs } from "@/lib/webrtc/devices";
+import { MIC_QUESTION_HINT } from "@/lib/webrtc/mic-help";
 import { playRingtone } from "@/lib/webrtc/ringtone";
 import { isCallOver, type CallState } from "@/lib/webrtc/types";
 import { cn } from "@/lib/utils";
@@ -199,6 +200,12 @@ export function CallScreen({
     weak: call.quality === "poor",
     reached: call.reached,
   });
+  const note = over
+    ? (call.errorHelp ?? "")
+    : call.askingMic
+      ? MIC_QUESTION_HINT
+      : (call.cameraError ?? soundNote ?? (showDetails ? details : ""));
+  const noteIsError = !over && !call.askingMic && !!call.cameraError;
 
   if (asPill) {
     const line = over ? status : state === "connected" ? duration : status;
@@ -384,10 +391,10 @@ export function CallScreen({
             role="status"
             className={cn(
               "mt-1 min-h-5 max-w-[21rem] text-[0.8125rem] font-medium leading-snug text-balance",
-              call.cameraError ? "text-destructive" : "text-muted-foreground",
+              noteIsError ? "text-destructive" : "text-muted-foreground",
             )}
           >
-            {over ? "" : (call.cameraError ?? soundNote ?? (showDetails ? details : ""))}
+            {note}
           </p>
 
           {incoming ? (

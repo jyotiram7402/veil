@@ -1,5 +1,8 @@
 export type CallErrorCode =
   | "MIC_PERMISSION_DENIED"
+  | "MIC_BLOCKED_BY_SYSTEM"
+  | "MIC_IN_APP_BROWSER"
+  | "MIC_PROMPT_DISMISSED"
   | "MIC_UNAVAILABLE"
   | "MIC_NOT_FOUND"
   | "CAMERA_PERMISSION_DENIED"
@@ -21,8 +24,10 @@ export type CallErrorCode =
   | "UNKNOWN";
 
 const MESSAGES: Record<CallErrorCode, string> = {
-  MIC_PERMISSION_DENIED:
-    "The microphone is blocked. Allow it for this site in your browser, then call again.",
+  MIC_PERMISSION_DENIED: "The microphone is blocked for this site.",
+  MIC_BLOCKED_BY_SYSTEM: "This device isn't letting the browser use the microphone.",
+  MIC_IN_APP_BROWSER: "Calls can't use the microphone in this app's built-in browser.",
+  MIC_PROMPT_DISMISSED: "The microphone question was closed before it was answered.",
   MIC_UNAVAILABLE: "The microphone could not be started. Close other apps that use it and try again.",
   MIC_NOT_FOUND: "No microphone was found on this device.",
   CAMERA_PERMISSION_DENIED:
@@ -49,11 +54,14 @@ export function callErrorMessage(code: CallErrorCode): string {
   return MESSAGES[code] ?? MESSAGES.UNKNOWN;
 }
 
-export function classifyMediaError(err: unknown): CallErrorCode {
+export function classifyMediaError(err: unknown, inAppBrowser = false): CallErrorCode {
   if (err instanceof DOMException) {
     switch (err.name) {
       case "NotAllowedError":
       case "SecurityError":
+        if (inAppBrowser) return "MIC_IN_APP_BROWSER";
+        if (/\bsystem\b/i.test(err.message)) return "MIC_BLOCKED_BY_SYSTEM";
+        if (/\bdismissed\b/i.test(err.message)) return "MIC_PROMPT_DISMISSED";
         return "MIC_PERMISSION_DENIED";
       case "NotFoundError":
       case "OverconstrainedError":
