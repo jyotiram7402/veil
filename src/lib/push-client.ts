@@ -48,7 +48,7 @@ export function onApplePhone(): boolean {
   return /iPad|iPhone|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1);
 }
 
-function onHomeScreen(): boolean {
+export function onHomeScreen(): boolean {
   return (
     window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as { standalone?: boolean }).standalone === true

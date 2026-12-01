@@ -149,7 +149,8 @@ So what a page or route costs is mostly how many calls it makes *one after anoth
   `codec.ts` (audio/video constraints, Opus preference), `stats.ts` (quality from getStats),
   `video-governor.ts` (how large a picture to send), `audio-level.ts`,
   `errors.ts` (error codes → friendly text), `microphone.ts` (opening the microphone, with
-  one more try), `ringtone.ts` (ring + buzz),
+  one more try), `mic-help.ts` (what to do about a refused microphone on this device, and the
+  "tap Allow" hint), `ringtone.ts` (ring + buzz),
   `devices.ts` (which cameras / sound outputs can be switched), `types.ts`.
 
 ## Client state & hooks
@@ -313,6 +314,26 @@ So what a page or route costs is mostly how many calls it makes *one after anoth
   goes on screen in brackets, and the whole error to the console as
   `[call] the call could not start` (or `be answered`). Both are tested with a pretend
   browser in `tests/microphone.test.mjs`; the rest of calling is not.
+- A refused microphone (`NotAllowedError` or `SecurityError`) is split by who refused.
+  Inside another app's built-in browser (its user agent names Instagram, Facebook, LinkedIn,
+  Snapchat, WeChat, TikTok or Line, or says `; wv)` for an Android WebView) it is
+  `MIC_IN_APP_BROWSER`, which sends people to Chrome or Safari. A browser without WebRTC
+  there gets the same message instead of "This browser doesn't support voice calls". Chrome's
+  "Permission denied by system" (the device has not let the browser use the microphone) is
+  `MIC_BLOCKED_BY_SYSTEM`; "Permission dismissed" (the question was closed) is
+  `MIC_PROMPT_DISMISSED`; anything else is the site's own setting, `MIC_PERMISSION_DENIED`.
+  `micHelp` (`webrtc/mic-help.ts`) then picks the steps for this device and browser, from the
+  user agent, `onApplePhone` (an iPad says it is a Mac) and `onHomeScreen` (an installed app
+  has no address bar, so it gets the browser's settings instead). The call screen shows them
+  under the message (`errorHelp` in the call store). Until 2026-12-01 every refusal said
+  "Allow it for this site in your browser", which is no help when the device blocks the
+  browser itself, and people could not find that setting. The steps follow each browser's
+  menus as of late 2026; when a browser moves them, `mic-help.ts` is the one place to change.
+  Tested in `tests/mic-help.test.mjs`.
+- While the browser is about to ask for the microphone (`permissions.query` says `prompt`),
+  the call screen says "Tap Allow when your browser asks to use the microphone." (`askingMic`),
+  so the question is not closed or refused by mistake. A browser that can't answer the query
+  shows nothing extra.
 - Camera (`startCamera` / `switchCamera` in `use-call.ts`): a phone can have one camera open
   at a time, so the one in use is let go before another is opened, and comes back if the other
   does not start. "Flip" asks a phone for the other *side* (front / back) and lets the browser

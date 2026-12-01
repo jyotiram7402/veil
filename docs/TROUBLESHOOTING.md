@@ -263,16 +263,40 @@ During the call, tap the timer under the name. A line appears like
   ringing, and whether a phone whose app slept for a long time gets its connection back in
   time.
 
-## A call stops with "The microphone is blocked" (or the camera)
+## A call stops with "The microphone is blocked for this site" (or the camera)
 
-The browser has been told not to let this site use the microphone or camera.
-Open the site's permissions in the browser (usually the icon next to the
-address), set Microphone and Camera to Allow, and call again. A blocked camera
-never ends a call: it carries on as a voice call.
+The browser has been told not to let this site use the microphone or camera. The line
+under the message gives the steps for that phone or computer. In short: open the site's
+permissions in the browser (usually the icon next to the address), set Microphone and
+Camera to Allow, and call again. An installed app has no address bar, so change it in the
+browser's own settings instead (Chrome: Settings → Site settings → Microphone). On an
+iPhone's installed app, close the app completely and open it again; it asks again. A
+blocked camera never ends a call: it carries on as a voice call.
 
-On Android, Chrome itself must also be allowed to use the microphone: the phone's
-Settings → Apps → Chrome → Permissions → Microphone. If Chrome is not allowed there, the
-site's own Allow does nothing.
+## A call stops with "This device isn't letting the browser use the microphone"
+
+The site is allowed, but the phone or computer has not let the browser itself use the
+microphone (Chrome's own words are "Permission denied by system"). The site's Allow does
+nothing until the device allows the browser:
+
+- **Android**: Settings → Apps → Chrome (or the browser in use) → Permissions → Microphone →
+  Allow.
+- **Mac**: System Settings → Privacy & Security → Microphone, turn on the browser, then
+  reopen it.
+- **Windows**: Settings → Privacy & security → Microphone, turn on Microphone access and
+  "Let desktop apps access your microphone".
+
+## A call stops with "Calls can't use the microphone in this app's built-in browser"
+
+The link was opened inside another app (Instagram, Facebook and others open links in their
+own browser), and that browser does not pass the microphone on. Open the page in Chrome or
+Safari; most of these apps have "Open in browser" in their menu.
+
+## A call stops with "The microphone question was closed before it was answered"
+
+The browser asked for the microphone and the question was closed without an answer. Call
+again and tap Allow. If the browser stops asking, allow the microphone as described under
+"The microphone is blocked for this site".
 
 ## A call stops with "The microphone could not be started"
 

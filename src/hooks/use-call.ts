@@ -24,6 +24,8 @@ import {
 } from "@/lib/webrtc/errors";
 import { SignalingChannel } from "@/lib/webrtc/signaling";
 import { openMicrophone } from "@/lib/webrtc/microphone";
+import { insideAppBrowser, micHelp, micQuestionPending, type MicPlace } from "@/lib/webrtc/mic-help";
+import { onApplePhone, onHomeScreen } from "@/lib/push-client";
 import {
   CALL_RING_TIMEOUT_MS,
   MAX_RING_MS,
@@ -90,6 +92,10 @@ async function openCamera(camera: CameraChoice): Promise<MediaStream> {
 
 function peerInfo(p: Person): PeerInfo {
   return { id: p.id, name: p.display_name ?? p.username, avatarUrl: p.avatar_url };
+}
+
+function micPlace(): MicPlace {
+  return { userAgent: navigator.userAgent, applePhone: onApplePhone(), installed: onHomeScreen() };
 }
 
 function reasonToCode(reason?: string): CallErrorCode {
@@ -320,9 +326,9 @@ export function useCall({ me, chats, remoteAudioRef }: UseCallArgs) {
   }, [clearReconnect, stopMonitors, remoteAudioRef]);
 
   const finish = useCallback(
-    (final: "rejected" | "busy" | "failed" | "ended", message?: string) => {
+    (final: "rejected" | "busy" | "failed" | "ended", message?: string, help?: string | null) => {
       teardown();
-      store.getState().close(final, message ?? null);
+      store.getState().close(final, message ?? null, help ?? null);
       if (resetTimeoutRef.current) clearTimeout(resetTimeoutRef.current);
       resetTimeoutRef.current = null;
       if (final === "failed") return;
@@ -336,7 +342,11 @@ export function useCall({ me, chats, remoteAudioRef }: UseCallArgs) {
 
   const finishWithError = useCallback(
     (code: CallErrorCode, detail?: string | null) =>
-      finish("failed", detail ? `${callErrorMessage(code)} (${detail})` : callErrorMessage(code)),
+      finish(
+        "failed",
+        detail ? `${callErrorMessage(code)} (${detail})` : callErrorMessage(code),
+        micHelp(code, micPlace()),
+      ),
     [finish],
   );
 
@@ -537,7 +547,11 @@ export function useCall({ me, chats, remoteAudioRef }: UseCallArgs) {
 
   const attachLocalMedia = useCallback(
     async (pc: RTCPeerConnection, role: "caller" | "callee"): Promise<boolean> => {
-      const stream = await openMicrophone(navigator.mediaDevices);
+      const asking = await micQuestionPending(navigator.permissions);
+      if (asking && pcRef.current === pc) store.getState().setAskingMic(true);
+      const stream = await openMicrophone(navigator.mediaDevices).finally(() =>
+        store.getState().setAskingMic(false),
+      );
       if (pcRef.current !== pc) {
         for (const track of stream.getTracks()) track.stop();
         return false;
@@ -599,7 +613,7 @@ export function useCall({ me, chats, remoteAudioRef }: UseCallArgs) {
       const stillOurs = () => callIdRef.current === callId;
 
       if (!isWebRtcSupported()) {
-        finishWithError("UNSUPPORTED");
+        finishWithError(insideAppBrowser(navigator.userAgent) ? "MIC_IN_APP_BROWSER" : "UNSUPPORTED");
         return;
       }
       const [auth, rtcConfig] = await Promise.all([
@@ -661,7 +675,7 @@ export function useCall({ me, chats, remoteAudioRef }: UseCallArgs) {
         console.error("[call] the call could not start", err);
         send("call_cancelled", { reason: "error" });
         postOutcome("failed");
-        finishWithError(classifyMediaError(err), errorTag(err));
+        finishWithError(classifyMediaError(err, insideAppBrowser(navigator.userAgent)), errorTag(err));
       }
     },
     [store, me, authorize, createPeer, attachLocalMedia, send, ringUntil, finishWithError, postOutcome],
@@ -704,7 +718,7 @@ export function useCall({ me, chats, remoteAudioRef }: UseCallArgs) {
         if (!stillOurs()) return;
         console.error("[call] the call could not be answered", err);
         send("call_rejected", { reason: "error" });
-        finishWithError(classifyMediaError(err), errorTag(err));
+        finishWithError(classifyMediaError(err, insideAppBrowser(navigator.userAgent)), errorTag(err));
       }
     },
     [store, authorize, createPeer, attachLocalMedia, adoptOfferedVideo, drainCandidates, send, finishWithError, expectConnection],

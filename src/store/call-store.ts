@@ -14,6 +14,8 @@ type CallStore = {
   muted: boolean;
   connectedAt: number | null;
   errorMessage: string | null;
+  errorHelp: string | null;
+  askingMic: boolean;
 
   quality: Quality;
   speaking: boolean;
@@ -51,7 +53,8 @@ type CallStore = {
   setMinimized: (minimized: boolean) => void;
   setVideoNumbers: (sent: VideoNumbers | null, received: VideoNumbers | null) => void;
   setRelayed: (relayed: boolean | null) => void;
-  close: (state: CallState, message?: string | null) => void;
+  setAskingMic: (asking: boolean) => void;
+  close: (state: CallState, message?: string | null, help?: string | null) => void;
   reset: () => void;
 };
 
@@ -65,6 +68,8 @@ const initial = {
   muted: false,
   connectedAt: null,
   errorMessage: null,
+  errorHelp: null,
+  askingMic: false,
   quality: "unknown" as Quality,
   speaking: false,
   reconnectAttempt: 0,
@@ -129,6 +134,8 @@ export const useCallStore = create<CallStore>((set) => ({
           },
     ),
   setRelayed: (relayed) => set((s) => (s.relayed === relayed ? s : { relayed })),
-  close: (state, message = null) => set({ state, errorMessage: message }),
+  setAskingMic: (askingMic) => set({ askingMic }),
+  close: (state, message = null, help = null) =>
+    set({ state, errorMessage: message, errorHelp: help, askingMic: false }),
   reset: () => set({ ...initial }),
 }));
